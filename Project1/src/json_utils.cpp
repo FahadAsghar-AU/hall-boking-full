@@ -1,5 +1,6 @@
 #include <cctype>
 #include <string>
+#include <iostream>
 using namespace std;
 
 // ==================== GLOBAL CONSTANTS ====================
@@ -282,6 +283,10 @@ string hallSearchResultsToJson(const Hall halls[], const Booking bookings[], int
         }
         else if (matchScores[i] >= 55) {
             matchLabel = "Close Match";
+        }
+
+        if(matchScores[i] > 100){
+            matchScores[i] = 100;
         }
 
         json += "{";
