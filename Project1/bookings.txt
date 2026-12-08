@@ -1,2 +1,105 @@
-101|Ayesha & Bilal Khan|+923001234567|1|Grand Ballroom|15/11/2026|Evening|Wedding|Royal|250|3|Free Sound System & Live DJ + Bridal Stage Lighting|Extra floral stage backdrop|Accepted|80000|720000
-102|Fatima & Usman Tariq|+923219876543|3|Royal Palace|15/11/2026|Night|Wedding|Floral|450|2|Free Sound System & Live DJ + Bridal Stage Lighting||None|108500|976500
+Client ID: 101
+Client Name: Ayesha & Bilal Khan
+Client Phone: +923001234567
+Hall ID: 1
+Hall Name: Grand Ballroom
+Date: 15/11/2026
+Time Slot: Evening
+Occasion: Wedding
+Theme: Royal
+Guests: 250
+Menu ID: 3
+Perks: Free Sound System & Live DJ + Bridal Stage Lighting
+Discount Amount: 80000
+Total Cost: 720000
+--------------------------------------------------
+Client ID: 102
+Client Name: Fatima & Usman Tariq
+Client Phone: +923219876543
+Hall ID: 3
+Hall Name: Royal Palace
+Date: 15/11/2026
+Time Slot: Night
+Occasion: Wedding
+Theme: Floral
+Guests: 450
+Menu ID: 2
+Perks: Free Sound System & Live DJ + Bridal Stage Lighting
+Discount Amount: 108500
+Total Cost: 976500
+--------------------------------------------------
+Client ID: 103
+Client Name: ali aon
+Client Phone: +923001234567
+Hall ID: 5
+Hall Name: Imperial Arena
+Date: 25/12/2026
+Time Slot: Morning
+Occasion: Wedding
+Theme: Royal
+Guests: 700
+Menu ID: 1
+Perks: Free Sound System & Live DJ + Bridal Stage Lighting
+Discount Amount: 124000
+Total Cost: 1116000
+--------------------------------------------------
+Client ID: 104
+Client Name: alo man
+Client Phone: +923001234567
+Hall ID: 7
+Hall Name: Emerald Gardens
+Date: 15/11/2026
+Time Slot: Morning
+Occasion: Wedding
+Theme: Modern
+Guests: 200
+Menu ID: 2
+Perks: Free Sound System & Live DJ + Bridal Stage Lighting
+Discount Amount: 0
+Total Cost: 605000
+--------------------------------------------------
+Client ID: 105
+Client Name: sheru
+Client Phone: +923001234567
+Hall ID: 9
+Hall Name: Crown Heritage Hall
+Date: 25/12/2026
+Time Slot: Night
+Occasion: Birthday
+Theme: Royal
+Guests: 250
+Menu ID: 2
+Perks: Free Dancing Gorilla & Mascot + Sound System & DJ
+Discount Amount: 0
+Total Cost: 630000
+--------------------------------------------------
+Client ID: 106
+Client Name: hassan
+Client Phone: +92300676767
+Hall ID: 1
+Hall Name: Grand Ballroom
+Date: 29/12/2026
+Time Slot: Night
+Occasion: Wedding
+Theme: Royal
+Guests: 250
+Menu ID: 2
+Perks: Free Sound System & Live DJ + Bridal Stage Lighting
+Discount Amount: 60000
+Total Cost: 540000
+--------------------------------------------------
+Client ID: 107
+Client Name: ahmed hassan
+Client Phone: +9236767677
+Hall ID: 10
+Hall Name: Starlight Event Studio
+Date: 28/12/2026
+Time Slot: Morning
+Occasion: Wedding
+Theme: Royal
+Guests: 200
+Menu ID: 3
+Perks: Free Sound System & Live DJ + Bridal Stage Lighting
+Discount Amount: 61000
+Total Cost: 549000
+--------------------------------------------------

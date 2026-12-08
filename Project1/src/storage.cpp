@@ -115,22 +115,21 @@ bool saveBookings(const Booking bookings[], int totalBookings, string filename) 
     }
 
     for (int i = 0; i < totalBookings; i++) {
-        outFile << bookings[i].id << "|"
-            << sanitizeText(bookings[i].clientName) << "|"
-            << sanitizeText(bookings[i].clientPhone) << "|"
-            << bookings[i].hallId << "|"
-            << sanitizeText(bookings[i].hallName) << "|"
-            << formatDate(bookings[i].day, bookings[i].month, bookings[i].year) << "|"
-            << getSlotName(bookings[i].slot) << "|"
-            << sanitizeText(bookings[i].occasion) << "|"
-            << sanitizeText(bookings[i].theme) << "|"
-            << bookings[i].guests << "|"
-            << bookings[i].menuId << "|"
-            << sanitizeText(bookings[i].perks) << "|"
-            << sanitizeText(bookings[i].customRequest) << "|"
-            << sanitizeText(bookings[i].customRequestStatus) << "|"
-            << (long long)bookings[i].discountAmount << "|"
-            << (long long)bookings[i].totalCost << "\n";
+        outFile << "Client ID: " << bookings[i].id << "\n"
+            << "Client Name: " << sanitizeText(bookings[i].clientName) << "\n"
+            << "Client Phone: " << sanitizeText(bookings[i].clientPhone) << "\n"
+            << "Hall ID: " << bookings[i].hallId << "\n"
+            << "Hall Name: " << sanitizeText(bookings[i].hallName) << "\n"
+            << "Date: " << formatDate(bookings[i].day, bookings[i].month, bookings[i].year) << "\n"
+            << "Time Slot: " << getSlotName(bookings[i].slot) << "\n"
+            << "Occasion: " << sanitizeText(bookings[i].occasion) << "\n"
+            << "Theme: " << sanitizeText(bookings[i].theme) << "\n"
+            << "Guests: " << bookings[i].guests << "\n"
+            << "Menu ID: " << bookings[i].menuId << "\n"
+            << "Perks: " << sanitizeText(bookings[i].perks) << "\n"
+            << "Discount Amount: " << (long long)bookings[i].discountAmount << "\n"
+            << "Total Cost: " << (long long)bookings[i].totalCost << "\n"
+            << "--------------------------------------------------\n";
     }
 
     outFile.close();
@@ -147,83 +146,90 @@ void loadBookings(Booking bookings[], int& totalBookings, const Hall halls[], co
         return;
     }
 
+    Booking b;
+    bool hasRecord = false;
     string line;
-    while (getline(inFile, line)) {
-        if (sanitizeText(line).empty()) {
-            continue;
-        }
-        if (totalBookings >= MAX_BOOKINGS) {
-            break;
-        }
 
-        string fields[16];
-        int fieldIdx = 0;
-        string current = "";
+    while (totalBookings < MAX_BOOKINGS) {
+        bool gotLine = (bool)getline(inFile, line);
+        string clean = gotLine ? sanitizeText(line) : "";
 
-        for (int i = 0; i < (int)line.length(); i++) {
-            if (line[i] == '|' && fieldIdx < 15) {
-                fields[fieldIdx] = current;
-                fieldIdx++;
-                current = "";
+        bool isPartition = gotLine && !clean.empty() && clean[0] == '-';
+        size_t colonPos = gotLine ? clean.find(':') : string::npos;
+        string key = (colonPos != string::npos) ? sanitizeText(clean.substr(0, colonPos)) : "";
+        string val = (colonPos != string::npos) ? sanitizeText(clean.substr(colonPos + 1)) : "";
+
+        bool startsNextClient = gotLine && (key == "Client ID") && hasRecord;
+
+        if (!gotLine || isPartition || startsNextClient) {
+            if (hasRecord) {
+                int hallIdx = findHallIndexById(halls, b.hallId);
+                if (hallIdx != -1) {
+                    b.hallName = halls[hallIdx].name;
+                }
+
+                if (b.id > 0 && isValidDate(b.day, b.month, b.year) &&
+                    hallIdx != -1 && findMenuIndexById(menus, b.menuId) != -1) {
+                    calculateBookingCost(halls, menus, b.hallId, b.menuId, b.guests,
+                        b.day, b.month, b.year, b.hallBasePrice, b.cateringCost,
+                        b.weekendSurcharge, b.discountAmount, b.totalCost);
+
+                    bookings[totalBookings] = b;
+                    totalBookings++;
+                }
+                hasRecord = false;
             }
-            else if (line[i] != '\r') {
-                current += line[i];
+            if (!gotLine) {
+                break;
+            }
+            if (isPartition) {
+                continue;
             }
         }
-        fields[fieldIdx] = current;
 
-        if (fieldIdx < 15) {
+        if (clean.empty() || colonPos == string::npos) {
             continue;
         }
 
-        Booking b;
-        b.id = parseIntSafe(fields[0], 0);
-        b.clientName = sanitizeText(fields[1]);
-        b.clientPhone = sanitizeText(fields[2]);
-        b.hallId = parseIntSafe(fields[3], 0);
-        b.hallName = sanitizeText(fields[4]);
-
-        // Parse DD/MM/YYYY from fields[5]
-        string dateStr = sanitizeText(fields[5]);
-        b.day = 0;
-        b.month = 0;
-        b.year = 0;
-        if (dateStr.length() == 10 && dateStr[2] == '/' && dateStr[5] == '/') {
-            b.day = parseIntSafe(dateStr.substr(0, 2), 0);
-            b.month = parseIntSafe(dateStr.substr(3, 2), 0);
-            b.year = parseIntSafe(dateStr.substr(6, 4), 0);
+        if (key == "Client ID") {
+            b = Booking();
+            b.id = parseIntSafe(val, 0);
+            b.hallId = 0;
+            b.day = 0;
+            b.month = 0;
+            b.year = 0;
+            b.slot = 0;
+            b.guests = 0;
+            b.menuId = 0;
+            b.theme = "Modern";
+            b.customRequestStatus = "None";
+            hasRecord = true;
         }
-
-        string slotStr = toLowerString(sanitizeText(fields[6]));
-        if (slotStr == "morning") b.slot = 1;
-        else if (slotStr == "evening") b.slot = 2;
-        else if (slotStr == "night") b.slot = 3;
-        else b.slot = parseIntSafe(fields[6], 0);
-
-        b.occasion = sanitizeText(fields[7]);
-        b.theme = normalizeTheme(fields[8]);
-        b.guests = parseIntSafe(fields[9], 0);
-        b.menuId = parseIntSafe(fields[10], 0);
-        b.perks = sanitizeText(fields[11]);
-        b.customRequest = sanitizeText(fields[12]);
-        b.customRequestStatus = sanitizeText(fields[13]);
-
-        int hallIdx = findHallIndexById(halls, b.hallId);
-        if (hallIdx != -1) {
-            b.hallName = halls[hallIdx].name;
+        else if (hasRecord) {
+            if (key == "Client Name") b.clientName = val;
+            else if (key == "Client Phone") b.clientPhone = val;
+            else if (key == "Hall ID") b.hallId = parseIntSafe(val, 0);
+            else if (key == "Hall Name") b.hallName = val;
+            else if (key == "Date") {
+                if (val.length() == 10 && val[2] == '/' && val[5] == '/') {
+                    b.day = parseIntSafe(val.substr(0, 2), 0);
+                    b.month = parseIntSafe(val.substr(3, 2), 0);
+                    b.year = parseIntSafe(val.substr(6, 4), 0);
+                }
+            }
+            else if (key == "Time Slot") {
+                string slotStr = toLowerString(val);
+                if (slotStr == "morning") b.slot = 1;
+                else if (slotStr == "evening") b.slot = 2;
+                else if (slotStr == "night") b.slot = 3;
+                else b.slot = parseIntSafe(val, 0);
+            }
+            else if (key == "Occasion") b.occasion = val;
+            else if (key == "Theme") b.theme = normalizeTheme(val);
+            else if (key == "Guests") b.guests = parseIntSafe(val, 0);
+            else if (key == "Menu ID") b.menuId = parseIntSafe(val, 0);
+            else if (key == "Perks") b.perks = val;
         }
-
-        if (b.id <= 0 || !isValidDate(b.day, b.month, b.year) ||
-            hallIdx == -1 || findMenuIndexById(menus, b.menuId) == -1) {
-            continue;
-        }
-
-        calculateBookingCost(halls, menus, b.hallId, b.menuId, b.guests,
-            b.day, b.month, b.year, b.hallBasePrice, b.cateringCost,
-            b.weekendSurcharge, b.discountAmount, b.totalCost);
-
-        bookings[totalBookings] = b;
-        totalBookings++;
     }
 
     inFile.close();

@@ -73,16 +73,16 @@ This document provides a detailed overview of `Project1/main.cpp` and the 5 impl
 
 ## 4. `Project1/src/storage.cpp`
 - **What it does:** Handles reading from and writing to the persistent text file (`bookings.txt`).
-- **Main Focus Point:** File I/O persistence—serializing `Booking` structs to pipe-delimited (`|`) lines and reconstructing them on startup.
+- **Main Focus Point:** File I/O persistence—serializing `Booking` structs into labeled multi-line `Key: Value` client blocks separated by `--------------------------------------------------` partition lines (excluding `customRequest` and `customRequestStatus` from file storage) and reconstructing them on startup.
 - **Functions:**
-  - `saveBookings(const Booking bookings[], int totalBookings, string filename)` — Writes all bookings to `bookings.txt` (16 `|`-separated fields per line).
-  - `loadBookings(...)` — Loads bookings from `bookings.txt` on startup, validates dates/IDs, recalculates costs, or triggers `seedDefaultBookings()` if the file is missing.
+  - `saveBookings(const Booking bookings[], int totalBookings, string filename)` — Writes all bookings to `bookings.txt` as 14 labeled `Key: Value` lines per client block (`Client ID` through `Total Cost`) followed by `--------------------------------------------------`.
+  - `loadBookings(...)` — Loads `Key: Value` client blocks from `bookings.txt` on startup, validates dates/IDs, recalculates costs, or triggers `seedDefaultBookings()` if the file is missing.
 
 ---
 
 ## 5. `Project1/src/json_utils.cpp`
 - **What it does:** Parses incoming JSON request bodies and serializes C++ structs/arrays into JSON response strings without external JSON libraries.
-- **Main Focus Point:** Data translation between C++ structs and JSON strings for the HTTP API (also logs `[Search]` match scores to `cout` during hall searches).
+- **Main Focus Point:** Data translation between C++ structs and JSON strings for the HTTP API.
 - **Functions:**
   - **JSON Parsing & Escaping:**
     - `escapeJson(string text)` — Escapes special characters (`"`, `\`, `\n`, `\r`, `\t`) for valid JSON.
@@ -91,7 +91,7 @@ This document provides a detailed overview of `Project1/main.cpp` and the 5 impl
     - `extractJsonInt(string body, string key, int defaultValue)` — Extracts an integer value from a JSON body.
   - **JSON Serialization:**
     - `hallsToJson(const Hall halls[])` — Serializes all 10 halls.
-    - `hallSearchResultsToJson(...)` — Runs `rankHallsByFilters()`, logs match scores to `cout`, and serializes ranked results + slot availability.
+    - `hallSearchResultsToJson(...)` — Runs `rankHallsByFilters()` and serializes ranked results + slot availability.
     - `menusToJson(const MenuPackage menus[])` — Serializes surcharge/discount rules and all 3 menus.
     - `availabilityToJson(...)` — Serializes the `10 × 3` slot availability matrix for a date.
     - `bookingToJson(...)` — Serializes a single `Booking` with hall/menu/billing details.

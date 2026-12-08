@@ -5,12 +5,10 @@
 The **Hall Booking System** is a full-stack reservation and venue-management application for marriage halls and event venues across Islamabad, Pakistan. It manages **10 halls** across **7 Islamabad sectors** (`F-7`, `E-11`, `G-11`, `F-10`, `I-8`, `F-8`, `G-9`), **3 catering menu packages**, **3 daily time slots** (`Morning`, `Evening`, `Night`), dynamic pricing (weekend surcharges and bulk guest discounts), occasion-based complimentary perks, custom client requests, and persistent file storage (`bookings.txt`).
 
 ### Key Capabilities
-- **Dual-Mode C++ Backend:**
-  1. **HTTP Server Mode (Port `8080`):** Serves the HTML/CSS/JS frontend and exposes a RESTful JSON API using `httplib.h`.
-  2. **Console Menu Mode:** Provides a full-featured terminal application for searching halls, checking availability, creating/updating/deleting bookings, sorting reservations, and printing receipts.
-- **Interactive Web Frontend (SPA):** A single-page web application (`frontend/index.html`, `frontend/style.css`, `frontend/app.js`) with 6 views and 2 modals, communicating with the C++ backend over `http://localhost:8080/api`.
+- **C++ HTTP Backend (Port `8080`):** Serves the HTML/CSS/JS frontend and exposes a RESTful JSON API using `httplib.h`.
+- **Interactive Web Frontend (SPA):** A single-page web application (`frontend/index.html` with embedded `<script>` and `frontend/style.css`) with 6 views and 2 modals, communicating with the C++ backend over `http://localhost:8080/api`.
 - **Smart Hall Ranking (Bubble Sort):** Ranks all 10 halls from exact match to closest match using weighted scoring across sector proximity, guest capacity, budget, and slot availability.
-- **Persistent File Storage:** Saves and loads all reservations in pipe-delimited format (`bookings.txt`) without requiring an external database.
+- **Persistent File Storage:** Saves and loads all reservations as labeled `Key: Value` client blocks in `bookings.txt` without requiring an external database.
 
 ---
 
@@ -19,9 +17,9 @@ The **Hall Booking System** is a full-stack reservation and venue-management app
 ```text
 hall-boking-full/
 ├── Project1/
-│   ├── main.cpp                  # Program entry point & mode selection menu
+│   ├── main.cpp                  # Program entry point (initializes data and starts HTTP server)
 │   ├── httplib.h                 # Single-header C++ HTTP server library (cpp-httplib)
-│   ├── bookings.txt              # Persistent pipe-delimited reservation storage (auto-created)
+│   ├── bookings.txt              # Persistent client-block reservation storage (auto-created)
 │   ├── Project1.vcxproj          # Visual Studio project configuration
 │   ├── Project1.vcxproj.filters  # Visual Studio folder/filter mapping
 │   ├── Project1.slnx             # Visual Studio solution file
@@ -30,12 +28,10 @@ hall-boking-full/
 │       ├── booking_service.cpp   # Initialization, availability, ranking, pricing & CRUD logic
 │       ├── storage.cpp           # File I/O (saveBookings / loadBookings)
 │       ├── json_utils.cpp        # Manual JSON parsing & serialization (no external JSON library)
-│       ├── http_server.cpp       # HTTP routes, CORS headers, and static frontend mounting
-│       └── console_ui.cpp        # Terminal UI prompts, tables, receipts & interactive menu
+│       └── http_server.cpp       # HTTP routes, CORS headers, and static frontend mounting
 └── frontend/
-    ├── index.html                # Single-page HTML structure (6 views + 2 modals)
-    ├── style.css                 # Responsive styling, cards, tables, badges & print styles
-    └── app.js                    # Client-side state, API calls, DOM rendering & event handlers
+    ├── index.html                # Single-page HTML structure (6 views + 2 modals) + inline JS
+    └── style.css                 # Responsive styling, cards, tables, badges & print styles
 ```
 
 ---
@@ -45,12 +41,12 @@ hall-boking-full/
 1. **Startup (`main.cpp`):**
    - Initializes the 10 hardcoded `Hall` records (`initHalls`) and 3 `MenuPackage` records (`initMenus`).
    - Calls `loadBookings` to read `bookings.txt`. If `bookings.txt` does not exist yet, it calls `seedDefaultBookings` (seeding 2 default bookings `#101` and `#102`) and writes `bookings.txt`.
-   - Prompts the user to choose **HTTP Server (`1`)** or **Console Mode (`2`)**.
+   - Calls `startHttpServer` to launch the HTTP server on port `8080`.
 2. **HTTP Request Lifecycle (Web Mode):**
-   - The browser loads `index.html`, `style.css`, and `app.js` from `http://localhost:8080/`.
-   - `app.js` uses `fetch()` (wrapped in `apiFetch()`) to send HTTP requests (`GET`, `POST`, `PUT`, `PATCH`, `DELETE`) to `http://localhost:8080/api/...`.
+   - The browser loads `index.html` (with its inline JavaScript) and `style.css` from `http://localhost:8080/`.
+   - Client-side JavaScript uses `fetch()` (wrapped in `apiFetch()`) to send HTTP requests (`GET`, `POST`, `PUT`, `PATCH`, `DELETE`) to `http://localhost:8080/api/...`.
    - `http_server.cpp` receives the request, extracts query/path/JSON parameters using `json_utils.cpp` and `helpers.cpp`, runs business logic in `booking_service.cpp`, persists changes via `storage.cpp`, and returns a JSON response.
-   - `app.js` parses the JSON response and updates the HTML DOM dynamically without reloading the page.
+   - The frontend parses the JSON response and updates the HTML DOM dynamically without reloading the page.
 
 ---
 
@@ -107,7 +103,7 @@ Represents a complete reservation:
 ## 5. Backend Function Reference (File by File)
 
 ### 5.1 `Project1/main.cpp`
-- **`main()`**: Entry point of the application. Sets `cout << fixed` for clean numeric output, allocates `halls[MAX_HALLS]`, `menus[MAX_MENUS]`, and `bookings[MAX_BOOKINGS]`, calls `initHalls`, `initMenus`, and `loadBookings`, then runs a `do-while` loop letting the user start the HTTP server (`1`), launch Console Menu Mode (`2`), or save and exit (`0`).
+- **`main()`**: Entry point of the application. Sets `cout << fixed` for clean numeric output, allocates `halls[MAX_HALLS]`, `menus[MAX_MENUS]`, and `bookings[MAX_BOOKINGS]`, calls `initHalls`, `initMenus`, and `loadBookings`, and starts the HTTP server via `startHttpServer`.
 
 ### 5.2 `Project1/src/helpers.cpp`
 Provides reusable validation, parsing, formatting, and lookup utilities used across the entire backend.
@@ -168,8 +164,8 @@ Contains all domain data initialization and core business logic.
 - **`sortBookingIndices(...)`**: Uses **Bubble Sort** to sort `indices[]` by `"cost"`, `"date"`, or `"id"` in `"asc"` or `"desc"` order.
 
 ### 5.4 `Project1/src/storage.cpp`
-- **`saveBookings(const Booking bookings[], int totalBookings, string filename)`**: Writes all bookings to `bookings.txt`, one record per line with 16 pipe-separated (`|`) fields.
-- **`loadBookings(...)`**: Opens `bookings.txt`. If missing, calls `seedDefaultBookings` and `saveBookings`. Otherwise, parses each line into 16 fields, validates date/hall/menu, recalculates costs, and populates `bookings[]`.
+- **`saveBookings(const Booking bookings[], int totalBookings, string filename)`**: Writes all bookings to `bookings.txt` as labeled multi-line `Key: Value` client blocks (`Client ID` through `Total Cost`, excluding `customRequest` and `customRequestStatus`), separated by `--------------------------------------------------`.
+- **`loadBookings(...)`**: Opens `bookings.txt`. If missing, calls `seedDefaultBookings` and `saveBookings`. Otherwise, parses `Key: Value` client blocks (finalizing on `---`, next `Client ID:`, or EOF), validates date/hall/menu, recalculates costs, and populates `bookings[]`.
 
 ### 5.5 `Project1/src/json_utils.cpp`
 Handles JSON parsing and serialization without any external JSON library.
@@ -187,13 +183,6 @@ Handles JSON parsing and serialization without any external JSON library.
 ### 5.6 `Project1/src/http_server.cpp`
 - **`setCorsHeaders(httplib::Response& res)`**: Adds `Access-Control-Allow-Origin: *`, `Access-Control-Allow-Methods`, and `Access-Control-Allow-Headers` so browser requests work seamlessly.
 - **`startHttpServer(...)`**: Creates `httplib::Server`, auto-detects and mounts the `frontend/` directory at `/`, registers all `/api/*` routes, prints the server banner, and listens on `0.0.0.0:8080`.
-
-### 5.7 `Project1/src/console_ui.cpp`
-Provides the complete terminal-based interface:
-- **Input Helpers:** `readIntSafe`, `readDoubleSafe`, `readLineSafe` (prevent `cin` failure loops and enforce bounds).
-- **Display Helpers:** `printHallsAndMenus`, `printAvailabilityMatrix`, `printReceipt`, `printBookingsTable`.
-- **Interactive Flows:** `consoleSearchHalls`, `consoleAddBooking`, `consoleSearchBookings`, `consoleSortBookings`, `consoleViewReceipt`, `consoleUpdateBooking`, `consoleDeleteBooking`.
-- **`runConsoleMenu(...)`**: Displays the 11-option (`0`–`10`) main console menu loop.
 
 ---
 
@@ -221,7 +210,7 @@ Provides the complete terminal-based interface:
 
 ### 7.1 How the Frontend Works (JavaScript Concepts Used)
 - **Single-Page Application (SPA):** `frontend/index.html` contains all 6 views (`view-home`, `view-search-results`, `view-configure`, `view-checkout`, `view-all-halls`, `view-matrix`). Only one view is visible at a time; JavaScript shows/hides them by toggling the CSS class `"hidden"`.
-- **`appState` Object:** A central JavaScript object at the top of `app.js` that remembers the loaded `halls`, `menus`, active `currentView`, `sortBy`/`sortOrder`, and the user's current booking wizard selections (`selectedHallId`, `day`, `month`, `year`, `slot`, `guests`, `theme`, `occasionMode`, `customOccasion`, `customRequest`, `menuId`).
+- **`appState` Object:** A central JavaScript object inside `frontend/index.html` (`<script>`) that remembers the loaded `halls`, `menus`, active `currentView`, `sortBy`/`sortOrder`, and the user's current booking wizard selections (`selectedHallId`, `day`, `month`, `year`, `slot`, `guests`, `theme`, `occasionMode`, `customOccasion`, `customRequest`, `menuId`).
 - **`async` / `await` and `fetch()`:** Browser network requests take time. Marking a function `async` lets it use `await apiFetch(...)` to wait for the C++ server's JSON response without freezing the browser UI.
 - **DOM Manipulation (`document.getElementById`, `.innerHTML`, `.classList`):** JavaScript reads form inputs and updates HTML elements dynamically.
 - **Event Listeners (`addEventListener`):** Attached inside `bindEvents()` when the page loads (`DOMContentLoaded`), connecting button clicks, dropdown changes, and form submissions to their handler functions.
@@ -236,7 +225,7 @@ Provides the complete terminal-based interface:
 - **View 6 (`#view-matrix`):** Date selector, quick-date buttons, weekend surcharge badge, and `10 × 3` availability table.
 - **Modals:** `#receipt-modal` (printable receipt + Accept/Decline custom request buttons) and `#edit-modal` (full reservation editor).
 
-### 7.3 `frontend/app.js` Function Reference
+### 7.3 Frontend JavaScript Function Reference (`frontend/index.html`)
 
 #### Helpers & Navigation
 - **`formatRs(amount)`**: Formats numbers into Pakistani Rupee format (`Rs. 150,000`).
@@ -291,7 +280,7 @@ Provides the complete terminal-based interface:
 Because the backend and frontend are decoupled over HTTP/JSON, most changes only require editing one or two targeted places:
 
 ### 8.1 Adding or Modifying a Hall
-1. Increase `MAX_HALLS` in **all 7 `.cpp` files** (or update the shared constant block at the top of each `.cpp` file).
+1. Increase `MAX_HALLS` in **all 6 `.cpp` files** (or update the shared constant block at the top of each `.cpp` file).
 2. Add/edit the hall entry in `initHalls()` inside `Project1/src/booking_service.cpp`.
 3. *Frontend:* No changes needed—`loadCatalog()` fetches `/api/halls` dynamically.
 
@@ -301,28 +290,28 @@ Because the backend and frontend are decoupled over HTTP/JSON, most changes only
 3. *Frontend:* No changes needed—`loadCatalog()` fetches `/api/menus` dynamically.
 
 ### 8.3 Changing Pricing Rules (Weekend Surcharge or Bulk Discount)
-1. **Weekend Surcharge:** Change `WEEKEND_SURCHARGE` in the `.cpp` files (currently `25000.0`). Also update the static label text in `frontend/index.html` (`+Rs. 25,000`) and `frontend/app.js` line 705 if you want the UI label to match.
-2. **Bulk Discount:** Change `BULK_DISCOUNT_RATE` (currently `0.10`) in the `.cpp` files, or adjust the `80%` threshold in `qualifiesForBulkDiscount()` (`booking_service.cpp`) and `updateConfigureDiscountHint()` (`frontend/app.js`).
+1. **Weekend Surcharge:** Change `WEEKEND_SURCHARGE` in the `.cpp` files (currently `25000.0`). Also update the static label text (`+Rs. 25,000`) and JavaScript label in `frontend/index.html` if you want the UI label to match.
+2. **Bulk Discount:** Change `BULK_DISCOUNT_RATE` (currently `0.10`) in the `.cpp` files, or adjust the `80%` threshold in `qualifiesForBulkDiscount()` (`booking_service.cpp`) and `updateConfigureDiscountHint()` (`frontend/index.html`).
 
 ### 8.4 Changing Allowed Year Range
 1. Update `MIN_YEAR` and `MAX_YEAR` in the `.cpp` files.
-2. Update the `for (let y = 2026; y <= 2035; y++)` loop in `populateDateSelects()` inside `frontend/app.js` (and the subtitle text in `frontend/index.html` if desired).
+2. Update the `for (let y = 2026; y <= 2035; y++)` loop in `populateDateSelects()` inside `frontend/index.html` (and the subtitle text if desired).
 
 ### 8.5 Changing Hall Search Ranking Weights
 - Edit `rankHallsByFilters()` in `Project1/src/booking_service.cpp` and `computeSectorMatchScore()` in `Project1/src/helpers.cpp`.
 - Current weights: Sector (`45`), Capacity (`25`), Budget (`20`), Slot (`15`).
 
 ### 8.6 Adding a New Theme or Occasion Perk
-- **Theme:** Update `isValidTheme()` and `normalizeTheme()` in `Project1/src/helpers.cpp`, plus the theme buttons in `frontend/index.html` (`#cfg-theme-selector`) and `<select id="edit-theme">`.
-- **Occasion / Perk:** Update `getOccasionPerks()` in `Project1/src/helpers.cpp` and `getPerksPreview()` in `frontend/app.js` so both stay in sync.
+- **Theme:** Update `isValidTheme()` and `normalizeTheme()` in `Project1/src/helpers.cpp`, plus the theme buttons (`#cfg-theme-selector`) and `<select id="edit-theme">` in `frontend/index.html`.
+- **Occasion / Perk:** Update `getOccasionPerks()` in `Project1/src/helpers.cpp` and `getPerksPreview()` in `frontend/index.html` so both stay in sync.
 
 ### 8.7 Changing Server Port or Storage Filename
-- **Port:** Change `SERVER_PORT` in the `.cpp` files and `API_BASE` on line 1 of `frontend/app.js`.
+- **Port:** Change `SERVER_PORT` in the `.cpp` files and `API_BASE` in `frontend/index.html`.
 - **Storage File:** Change `BOOKINGS_FILE` in the `.cpp` files (currently `"bookings.txt"`).
 
 ### 8.8 Adding a New Field to `Booking`
 1. Add the field to `struct Booking` in all `.cpp` files.
 2. Update `addBooking()` and `updateBooking()` in `booking_service.cpp`.
-3. Update `saveBookings()` and `loadBookings()` in `storage.cpp` (increasing the pipe-delimited `fields[]` array size).
+3. Update `saveBookings()` and `loadBookings()` in `storage.cpp` (adding the new `Key: Value` line).
 4. Update `bookingToJson()` in `json_utils.cpp` and the `POST`/`PUT` handlers in `http_server.cpp`.
-5. Update `frontend/index.html` and `frontend/app.js` (`handleFinalBooking`, `openEditModal`, `handleUpdateBooking`, `openReceiptModal`) to send and display the new field.
+5. Update `frontend/index.html` (`handleFinalBooking`, `openEditModal`, `handleUpdateBooking`, `openReceiptModal`) to send and display the new field.
